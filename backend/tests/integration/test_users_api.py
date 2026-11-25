@@ -201,3 +201,17 @@ def test_user_with_conversation_cannot_be_deleted(client):
     deleted = client.delete(f"{BASE_URL}{user['id']}")
     assert deleted.status_code == 409
     assert client.get(f"{BASE_URL}{user['id']}").status_code == 200
+
+
+def test_user_patch_validation_returns_422(client):
+    user = _create_user(client)
+    invalid_update = client.patch(
+        f"{BASE_URL}{user['id']}",
+        json={"full_name": "   "},
+    )
+
+    assert invalid_update.status_code == 422
+
+    unchanged_user = client.get(f"{BASE_URL}{user['id']}")
+    assert unchanged_user.status_code == 200
+    assert unchanged_user.json()["full_name"] == user["full_name"]

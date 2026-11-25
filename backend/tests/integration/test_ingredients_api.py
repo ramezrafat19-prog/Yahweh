@@ -72,3 +72,19 @@ def test_missing_ingredient_get_patch_delete_return_404(client):
         json={"description": "Missing"},
     ).status_code == 404
     assert client.delete(f"{BASE_URL}{MISSING_ID}").status_code == 404
+
+
+def test_ingredient_patch_validation_returns_422(client):
+    name = f"Patch Validation Ingredient {uuid4().hex}"
+    ingredient = client.post(BASE_URL, json={"name": name})
+    assert ingredient.status_code == 201
+
+    invalid_update = client.patch(
+        f"{BASE_URL}{ingredient.json()['id']}",
+        json={"name": "   "},
+    )
+    assert invalid_update.status_code == 422
+
+    unchanged_ingredient = client.get(f"{BASE_URL}{ingredient.json()['id']}")
+    assert unchanged_ingredient.status_code == 200
+    assert unchanged_ingredient.json()["name"] == name

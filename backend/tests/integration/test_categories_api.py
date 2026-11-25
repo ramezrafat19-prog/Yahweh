@@ -81,3 +81,20 @@ def test_missing_category_get_patch_delete_return_404(client):
         json={"description": "Missing"},
     ).status_code == 404
     assert client.delete(f"{BASE_URL}{MISSING_ID}").status_code == 404
+
+
+def test_category_patch_validation_returns_422(client):
+    name = f"Patch Validation Category {uuid4().hex}"
+    category = client.post(BASE_URL, json={"name": name})
+    assert category.status_code == 201
+
+    invalid_update = client.patch(
+        f"{BASE_URL}{category.json()['id']}",
+        json={"image_url": "not-a-url"},
+    )
+    assert invalid_update.status_code == 422
+
+    unchanged_category = client.get(f"{BASE_URL}{category.json()['id']}")
+    assert unchanged_category.status_code == 200
+    assert unchanged_category.json()["name"] == name
+    assert unchanged_category.json()["image_url"] is None

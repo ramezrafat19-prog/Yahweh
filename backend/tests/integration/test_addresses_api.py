@@ -153,3 +153,28 @@ def test_address_with_order_cannot_be_deleted(client):
     retained_address = client.get(f"{BASE_URL}{address.json()['id']}")
     assert retained_address.status_code == 200
     assert retained_address.json()["id"] == address.json()["id"]
+
+
+def test_address_patch_validation_returns_422(client):
+    user = _create_user(client)
+    address = client.post(
+        BASE_URL,
+        json={
+            "user_id": user["id"],
+            "label": "Home",
+            "city": "Test City",
+            "street": "Test Street",
+        },
+    )
+    assert address.status_code == 201
+
+    invalid_update = client.patch(
+        f"{BASE_URL}{address.json()['id']}",
+        json={"label": "   "},
+    )
+    assert invalid_update.status_code == 422
+
+    unchanged_address = client.get(f"{BASE_URL}{address.json()['id']}")
+    assert unchanged_address.status_code == 200
+    assert unchanged_address.json()["label"] == "Home"
+    assert unchanged_address.json()["city"] == "Test City"

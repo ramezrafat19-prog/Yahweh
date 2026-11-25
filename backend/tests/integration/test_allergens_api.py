@@ -72,3 +72,19 @@ def test_missing_allergen_get_patch_delete_return_404(client):
         json={"description": "Missing"},
     ).status_code == 404
     assert client.delete(f"{BASE_URL}{MISSING_ID}").status_code == 404
+
+
+def test_allergen_patch_validation_returns_422(client):
+    name = f"Patch Validation Allergen {uuid4().hex}"
+    allergen = client.post(BASE_URL, json={"name": name})
+    assert allergen.status_code == 201
+
+    invalid_update = client.patch(
+        f"{BASE_URL}{allergen.json()['id']}",
+        json={"name": "   "},
+    )
+    assert invalid_update.status_code == 422
+
+    unchanged_allergen = client.get(f"{BASE_URL}{allergen.json()['id']}")
+    assert unchanged_allergen.status_code == 200
+    assert unchanged_allergen.json()["name"] == name
