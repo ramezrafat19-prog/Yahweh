@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from dotenv import load_dotenv
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -16,6 +16,16 @@ TEST_HOST = "127.0.0.1"
 TEST_PORT = 5432
 TEST_USER = "postgres"
 EXPECTED_REVISION = "ae41bd4edc23"
+
+
+def _is_expected_test_database(url) -> bool:
+    return (
+        url.get_backend_name() == "postgresql"
+        and url.host == TEST_HOST
+        and url.port == TEST_PORT
+        and url.username == TEST_USER
+        and url.database == TEST_DATABASE
+    )
 
 
 @pytest.fixture(scope="session")
@@ -131,21 +141,49 @@ def db_session(verified_test_engine: Engine) -> Iterator[Session]:
 
 @pytest.fixture
 def client(db_session: Session) -> Iterator[TestClient]:
-    from app.core.database import get_db
-    from app.main import app
+    import app.core.database as app_database
 
-    missing = object()
-    previous_override = app.dependency_overrides.get(get_db, missing)
+    application_engine = app_database.engine
+    if not _is_expected_test_database(application_engine.url):
+        pytest.exit(
+            "Application Engine is not configured for yahweh_test; "
+            "no HTTP requests were made",
+            returncode=2,
+        )
 
-    def override_get_db() -> Iterator[Session]:
-        yield db_session
+    def guard_application_connection(dialect, connection_record, cargs, cparams):
+        if not _is_expected_test_database(application_engine.url):
+            raise RuntimeError(
+                "Application Engine refused a connection outside yahweh_test"
+            )
 
-    app.dependency_overrides[get_db] = override_get_db
+    event.listen(
+        application_engine,
+        "do_connect",
+        guard_application_connection,
+    )
     try:
-        with TestClient(app) as test_client:
-            yield test_client
+        from app.main import app
+
+        get_db = app_database.get_db
+        missing = object()
+        previous_override = app.dependency_overrides.get(get_db, missing)
+
+        def override_get_db() -> Iterator[Session]:
+            yield db_session
+
+        app.dependency_overrides[get_db] = override_get_db
+        try:
+            with TestClient(app) as test_client:
+                yield test_client
+        finally:
+            if previous_override is missing:
+                app.dependency_overrides.pop(get_db, None)
+            else:
+                app.dependency_overrides[get_db] = previous_override
     finally:
-        if previous_override is missing:
-            app.dependency_overrides.pop(get_db, None)
-        else:
-            app.dependency_overrides[get_db] = previous_override
+        event.remove(
+            application_engine,
+            "do_connect",
+            guard_application_connection,
+        )
