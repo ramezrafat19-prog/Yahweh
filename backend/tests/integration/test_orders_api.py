@@ -185,3 +185,47 @@ def test_order_with_payment_cannot_be_deleted(client):
     deleted = client.delete(f"{BASE_URL}{order.json()['id']}")
     assert deleted.status_code == 409
     assert client.get(f"{BASE_URL}{order.json()['id']}").status_code == 200
+
+
+def test_order_with_order_item_cannot_be_deleted(client):
+    user = _create_user(client)
+    marker = uuid4().hex
+    category = client.post(
+        "/api/v1/categories/",
+        json={"name": f"Order Dependency Category {marker}"},
+    )
+    assert category.status_code == 201
+
+    menu_item = client.post(
+        "/api/v1/menu-items/",
+        json={
+            "category_id": category.json()["id"],
+            "name": f"Order Dependency Item {marker}",
+            "price": "9.50",
+        },
+    )
+    assert menu_item.status_code == 201
+
+    order = client.post(
+        BASE_URL,
+        json=_order_payload(user["id"]),
+    )
+    assert order.status_code == 201
+
+    order_item = client.post(
+        "/api/v1/order-items/",
+        json={
+            "order_id": order.json()["id"],
+            "menu_item_id": menu_item.json()["id"],
+            "quantity": 1,
+            "unit_price": "9.50",
+        },
+    )
+    assert order_item.status_code == 201
+
+    deleted = client.delete(f"{BASE_URL}{order.json()['id']}")
+    assert deleted.status_code == 409
+
+    retained_order = client.get(f"{BASE_URL}{order.json()['id']}")
+    assert retained_order.status_code == 200
+    assert retained_order.json()["id"] == order.json()["id"]

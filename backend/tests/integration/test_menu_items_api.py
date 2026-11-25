@@ -151,3 +151,47 @@ def test_missing_menu_item_get_patch_delete_return_404(client):
         json={"name": "Missing"},
     ).status_code == 404
     assert client.delete(f"{BASE_URL}{MISSING_ID}").status_code == 404
+
+
+def test_menu_item_patch_missing_related_records_returns_404(client):
+    marker = uuid4().hex
+    category = client.post(
+        "/api/v1/categories/",
+        json={"name": f"Patch Relationship Category {marker}"},
+    )
+    assert category.status_code == 201
+
+    menu_item = client.post(
+        BASE_URL,
+        json={
+            "category_id": category.json()["id"],
+            "name": f"Patch Relationship Item {marker}",
+            "description": "Original description",
+            "price": "12.50",
+        },
+    )
+    assert menu_item.status_code == 201
+    original = menu_item.json()
+
+    invalid_updates = (
+        ({"category_id": MISSING_ID}, "Category not found"),
+        ({"ingredient_ids": [MISSING_ID]}, "One or more ingredients not found"),
+        ({"allergen_ids": [MISSING_ID]}, "One or more allergens not found"),
+    )
+    for payload, expected_detail in invalid_updates:
+        updated = client.patch(
+            f"{BASE_URL}{original['id']}",
+            json=payload,
+        )
+        assert updated.status_code == 404
+        assert updated.json()["detail"] == expected_detail
+
+        fetched = client.get(f"{BASE_URL}{original['id']}")
+        assert fetched.status_code == 200
+        assert fetched.json()["id"] == original["id"]
+        assert fetched.json()["category_id"] == original["category_id"]
+        assert fetched.json()["name"] == original["name"]
+        assert fetched.json()["description"] == original["description"]
+        assert Decimal(str(fetched.json()["price"])) == Decimal(
+            str(original["price"])
+        )

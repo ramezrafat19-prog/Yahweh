@@ -140,3 +140,64 @@ def test_user_with_address_cannot_be_deleted(client):
     deleted = client.delete(f"{BASE_URL}{user['id']}")
     assert deleted.status_code == 409
     assert client.get(f"{BASE_URL}{user['id']}").status_code == 200
+
+
+def test_user_with_order_cannot_be_deleted(client):
+    user = _create_user(client)
+    order = client.post(
+        "/api/v1/orders/",
+        json={
+            "user_id": user["id"],
+            "subtotal": "18.00",
+            "delivery_fee": "0.00",
+            "total": "18.00",
+        },
+    )
+    assert order.status_code == 201
+
+    deleted = client.delete(f"{BASE_URL}{user['id']}")
+    assert deleted.status_code == 409
+    assert client.get(f"{BASE_URL}{user['id']}").status_code == 200
+
+
+def test_user_with_reservation_cannot_be_deleted(client):
+    user = _create_user(client)
+    table = client.post(
+        "/api/v1/restaurant-tables/",
+        json={
+            "table_number": 1_000_000 + uuid4().int % 1_000_000_000,
+            "capacity": 4,
+        },
+    )
+    assert table.status_code == 201
+
+    reservation = client.post(
+        "/api/v1/reservations/",
+        json={
+            "user_id": user["id"],
+            "table_id": table.json()["id"],
+            "reservation_date": "2032-05-04T18:30:00+00:00",
+            "guests_count": 2,
+        },
+    )
+    assert reservation.status_code == 201
+
+    deleted = client.delete(f"{BASE_URL}{user['id']}")
+    assert deleted.status_code == 409
+    assert client.get(f"{BASE_URL}{user['id']}").status_code == 200
+
+
+def test_user_with_conversation_cannot_be_deleted(client):
+    user = _create_user(client)
+    conversation = client.post(
+        "/api/v1/conversations/",
+        json={
+            "user_id": user["id"],
+            "title": f"User Dependency Conversation {uuid4().hex}",
+        },
+    )
+    assert conversation.status_code == 201
+
+    deleted = client.delete(f"{BASE_URL}{user['id']}")
+    assert deleted.status_code == 409
+    assert client.get(f"{BASE_URL}{user['id']}").status_code == 200

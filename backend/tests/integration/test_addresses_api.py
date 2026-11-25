@@ -120,3 +120,36 @@ def test_missing_address_get_patch_delete_return_404(client):
         json={"label": "Updated"},
     ).status_code == 404
     assert client.delete(f"{BASE_URL}{MISSING_ID}").status_code == 404
+
+
+def test_address_with_order_cannot_be_deleted(client):
+    user = _create_user(client)
+    address = client.post(
+        BASE_URL,
+        json={
+            "user_id": user["id"],
+            "label": "Order Address",
+            "city": "Test City",
+            "street": "Order Street",
+        },
+    )
+    assert address.status_code == 201
+
+    order = client.post(
+        "/api/v1/orders/",
+        json={
+            "user_id": user["id"],
+            "address_id": address.json()["id"],
+            "subtotal": "25.50",
+            "delivery_fee": "0.00",
+            "total": "25.50",
+        },
+    )
+    assert order.status_code == 201
+
+    deleted = client.delete(f"{BASE_URL}{address.json()['id']}")
+    assert deleted.status_code == 409
+
+    retained_address = client.get(f"{BASE_URL}{address.json()['id']}")
+    assert retained_address.status_code == 200
+    assert retained_address.json()["id"] == address.json()["id"]
