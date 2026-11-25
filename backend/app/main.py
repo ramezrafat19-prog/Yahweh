@@ -1,6 +1,7 @@
 
 from fastapi import FastAPI
 
+from app.api.allergens import router as allergens_router
 from app.api.categories import router as categories_router
 
 from app.api.ingredients import router as ingredients_router
@@ -15,6 +16,10 @@ app = FastAPI(
 
 
 # API Routers
+app.include_router(
+    allergens_router,
+    prefix="/api/v1"
+)
 app.include_router(
     categories_router,
     prefix="/api/v1"
