@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.services.exceptions import (
     DuplicateRecordError,
+    InvalidOrderError,
     RecordHasDependenciesError,
     RelatedRecordNotFoundError,
 )
@@ -14,11 +15,12 @@ from app.services.exceptions import (
 def raise_service_error(
     error: (
         DuplicateRecordError
+        | InvalidOrderError
         | RecordHasDependenciesError
         | RelatedRecordNotFoundError
     )
 ) -> NoReturn:
-    if isinstance(error, RelatedRecordNotFoundError):
+    if isinstance(error, (InvalidOrderError, RelatedRecordNotFoundError)):
         raise HTTPException(
             status_code=422,
             detail=str(error)

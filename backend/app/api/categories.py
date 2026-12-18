@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.security import get_current_admin_user
 from app.schemas.category import (
     CategoryCreate,
     CategoryUpdate,
@@ -27,7 +28,8 @@ router = APIRouter(
 @router.post(
     "/",
     response_model=CategoryResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_current_admin_user)],
 )
 def create_category_endpoint(
     category_data: CategoryCreate,
@@ -81,7 +83,8 @@ def get_category_endpoint(
 
 @router.patch(
     "/{category_id}",
-    response_model=CategoryResponse
+    response_model=CategoryResponse,
+    dependencies=[Depends(get_current_admin_user)],
 )
 def update_category_endpoint(
     category_id: int,
@@ -119,7 +122,8 @@ def update_category_endpoint(
 
 @router.delete(
     "/{category_id}",
-    status_code=status.HTTP_204_NO_CONTENT
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(get_current_admin_user)],
 )
 def delete_category_endpoint(
     category_id: int,

@@ -58,6 +58,7 @@ class MenuItemUpdate(BaseModel):
 
 class MenuItemResponse(BaseModel):
     id: int
+    slug: str | None
     category_id: int
     name: str
     description: str | None

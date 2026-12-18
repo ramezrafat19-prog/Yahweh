@@ -8,6 +8,7 @@ from app.api.errors import (
     raise_service_error,
 )
 from app.core.database import get_db
+from app.core.security import get_current_admin_user
 from app.schemas.restaurant_table import (
     RestaurantTableCreate,
     RestaurantTableResponse,
@@ -29,7 +30,12 @@ from app.services.restaurant_table_service import (
 router = APIRouter(prefix="/restaurant-tables", tags=["Restaurant Tables"])
 
 
-@router.post("/", response_model=RestaurantTableResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/",
+    response_model=RestaurantTableResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_current_admin_user)],
+)
 def create_restaurant_table_endpoint(
     table_data: RestaurantTableCreate,
     db: Session = Depends(get_db),
@@ -63,7 +69,11 @@ def get_restaurant_table_endpoint(table_id: int, db: Session = Depends(get_db)):
         raise_database_error(db)
 
 
-@router.patch("/{table_id}", response_model=RestaurantTableResponse)
+@router.patch(
+    "/{table_id}",
+    response_model=RestaurantTableResponse,
+    dependencies=[Depends(get_current_admin_user)],
+)
 def update_restaurant_table_endpoint(
     table_id: int,
     table_data: RestaurantTableUpdate,
@@ -82,7 +92,11 @@ def update_restaurant_table_endpoint(
         raise_database_error(db)
 
 
-@router.delete("/{table_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{table_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(get_current_admin_user)],
+)
 def delete_restaurant_table_endpoint(table_id: int, db: Session = Depends(get_db)):
     try:
         if not delete_restaurant_table(db, table_id):

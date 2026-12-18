@@ -85,6 +85,22 @@ def test_document_validation_returns_422(client):
     assert invalid_content.status_code == 422
 
 
+def test_document_patch_empty_content_returns_422(client):
+    created = client.post(BASE_URL, json=_document_payload())
+    assert created.status_code == 201
+    original = created.json()
+
+    updated = client.patch(
+        f"{BASE_URL}{original['id']}",
+        json={"content": ""},
+    )
+    assert updated.status_code == 422
+
+    fetched = client.get(f"{BASE_URL}{original['id']}")
+    assert fetched.status_code == 200
+    assert fetched.json() == original
+
+
 def test_missing_document_get_patch_delete_return_404(client):
     assert client.get(f"{BASE_URL}{MISSING_ID}").status_code == 404
     assert client.patch(

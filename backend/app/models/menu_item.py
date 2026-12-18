@@ -13,6 +13,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     func
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -22,11 +23,19 @@ from app.core.database import Base
 
 class MenuItem(Base):
     __tablename__ = "menu_items"
+    __table_args__ = (
+        UniqueConstraint("slug", name="uq_menu_items_slug"),
+    )
 
     id: Mapped[int] = mapped_column(
         Integer,
         primary_key=True,
         index=True
+    )
+
+    slug: Mapped[str | None] = mapped_column(
+        String(150),
+        nullable=True
     )
 
     category_id: Mapped[int] = mapped_column(

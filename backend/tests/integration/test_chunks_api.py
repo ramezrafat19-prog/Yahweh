@@ -92,6 +92,32 @@ def test_chunk_validation_returns_422(client):
     assert invalid.status_code == 422
 
 
+def test_chunk_patch_negative_token_count_returns_422(client):
+    document = _create_document(client)
+    created = client.post(
+        BASE_URL,
+        json={
+            "document_id": document["id"],
+            "chunk_index": 0,
+            "content": "Original integration chunk",
+            "token_count": 3,
+            "extra_data": {"section": "intro"},
+        },
+    )
+    assert created.status_code == 201
+    original = created.json()
+
+    updated = client.patch(
+        f"{BASE_URL}{original['id']}",
+        json={"token_count": -1},
+    )
+    assert updated.status_code == 422
+
+    fetched = client.get(f"{BASE_URL}{original['id']}")
+    assert fetched.status_code == 200
+    assert fetched.json() == original
+
+
 def test_chunk_missing_document_reference_returns_422(client):
     document = _create_document(client)
     payload = {

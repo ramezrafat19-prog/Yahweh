@@ -1,0 +1,352 @@
+.menu-page,
+.dish-details-page {
+  width: min(calc(100% - 40px), var(--container-width));
+  margin-inline: auto;
+  padding-block: 64px 84px;
+}
+
+.menu-header {
+  max-width: 720px;
+  margin-bottom: 36px;
+}
+
+.menu-header h1,
+.dish-details-content h1,
+.dish-not-found h1 {
+  margin-bottom: 16px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(3rem, 7vw, 5.2rem);
+  font-weight: 600;
+}
+
+.menu-header > p:last-child {
+  max-width: 620px;
+  color: var(--color-muted);
+  font-size: 1.08rem;
+}
+
+.menu-toolbar {
+  margin-bottom: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.category-filter {
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  color: var(--color-brown);
+  background: var(--color-white);
+  font-weight: 700;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+.category-filter:hover,
+.category-filter:focus-visible {
+  border-color: var(--color-terracotta);
+  color: var(--color-terracotta-dark);
+}
+
+.category-filter.active {
+  border-color: var(--color-terracotta);
+  color: var(--color-white);
+  background: var(--color-terracotta);
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.food-card {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-white);
+  box-shadow: 0 8px 24px rgba(73, 49, 39, 0.05);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.food-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-soft);
+}
+
+.food-card-image {
+  height: 250px;
+  overflow: hidden;
+  background: var(--color-cream-deep);
+}
+
+.food-card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 260ms ease;
+}
+
+.food-card:hover .food-card-image img {
+  transform: scale(1.03);
+}
+
+.food-card-content {
+  padding: 22px;
+}
+
+.food-card-category {
+  margin-bottom: 8px;
+  color: var(--color-terracotta-dark);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.food-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.food-card-heading h2 {
+  margin: 0;
+  font-size: 1.18rem;
+  line-height: 1.3;
+}
+
+.food-card-price,
+.dish-details-price {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--color-terracotta-dark);
+  font-weight: 800;
+}
+
+.food-card-description {
+  min-height: 72px;
+  margin: 12px 0 18px;
+  color: var(--color-muted);
+  font-size: 0.94rem;
+}
+
+.food-card-unavailable {
+  margin: 0 0 12px;
+  color: var(--color-terracotta-dark);
+  font-size: 0.88rem;
+  font-weight: 750;
+}
+
+.food-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-terracotta-dark);
+  font-weight: 800;
+  border-bottom: 1px solid transparent;
+}
+
+.food-card-add-button {
+  width: 100%;
+}
+
+.add-to-cart-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.add-to-cart-control {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+}
+
+.add-to-cart-feedback {
+  min-height: 1.35em;
+  color: var(--color-terracotta-dark);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.food-card-content .add-to-cart-control {
+  margin-bottom: 14px;
+}
+
+.dish-details-content .add-to-cart-control {
+  margin-bottom: 12px;
+}
+
+.food-card-link:hover,
+.food-card-link:focus-visible {
+  border-bottom-color: var(--color-terracotta);
+}
+
+.menu-empty,
+.dish-not-found {
+  max-width: 700px;
+  margin-inline: auto;
+  padding: 48px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-white);
+  box-shadow: var(--shadow-soft);
+  text-align: center;
+}
+
+.menu-empty h2 {
+  margin-bottom: 8px;
+}
+
+.details-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 28px;
+  color: var(--color-terracotta-dark);
+  font-weight: 800;
+}
+
+.dish-details-card {
+  display: grid;
+  grid-template-columns: minmax(340px, 1.1fr) minmax(320px, 0.9fr);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-white);
+  box-shadow: var(--shadow-soft);
+}
+
+.dish-details-image {
+  min-height: 540px;
+  background: var(--color-cream-deep);
+}
+
+.dish-details-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dish-details-content {
+  padding: 48px;
+}
+
+.dish-details-content h1 {
+  margin-bottom: 12px;
+  font-size: clamp(2.6rem, 5vw, 4.2rem);
+}
+
+.dish-details-price {
+  margin-bottom: 22px;
+  font-size: 1.3rem;
+}
+
+.dish-details-description {
+  color: var(--color-muted);
+  font-size: 1.05rem;
+}
+
+.dish-ingredients {
+  margin: 28px 0;
+  padding-top: 22px;
+  border-top: 1px solid var(--color-border);
+}
+
+.dish-ingredients h2 {
+  margin-bottom: 12px;
+  font-size: 1.05rem;
+}
+
+.dish-ingredients ul {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+
+.dish-ingredients li {
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  color: var(--color-brown);
+  background: var(--color-cream);
+  font-size: 0.88rem;
+}
+
+.dish-not-found {
+  margin-block: 40px;
+  text-align: center;
+}
+
+.dish-not-found h1 {
+  font-size: clamp(2.5rem, 7vw, 4.5rem);
+}
+
+.dish-not-found .button {
+  margin-top: 12px;
+}
+
+@media (max-width: 1020px) {
+  .menu-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dish-details-card {
+    grid-template-columns: 1fr;
+  }
+
+  .dish-details-image {
+    min-height: 400px;
+  }
+}
+
+@media (max-width: 560px) {
+  .menu-page,
+  .dish-details-page {
+    width: min(calc(100% - 32px), var(--container-width));
+    padding-block: 44px 56px;
+  }
+
+  .menu-header h1 {
+    font-size: clamp(2.7rem, 14vw, 4rem);
+  }
+
+  .menu-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .category-filter {
+    width: 100%;
+  }
+
+  .menu-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .food-card-image {
+    height: 230px;
+  }
+
+  .food-card-description {
+    min-height: 0;
+  }
+
+  .dish-details-image {
+    min-height: 300px;
+  }
+
+  .dish-details-content {
+    padding: 28px 20px;
+  }
+
+  .menu-empty,
+  .dish-not-found {
+    padding: 32px 20px;
+  }
+}

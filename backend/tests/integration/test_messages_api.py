@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+from integration.auth_helpers import create_authenticated_admin
 
 BASE_URL = "/api/v1/messages/"
 MISSING_ID = 2_147_483_647
@@ -7,20 +8,19 @@ MISSING_ID = 2_147_483_647
 
 def _create_conversation(client):
     marker = uuid4().hex
-    user = client.post(
-        "/api/v1/users/",
-        json={
+    user = create_authenticated_admin(
+        client,
+        {
             "full_name": f"Message Test User {marker}",
             "email": f"message-{marker}@example.test",
-            "password_hash": f"test-only-hash-{marker}",
+            "password": f"test-only-password-{marker}",
         },
     )
-    assert user.status_code == 201
 
     conversation = client.post(
         "/api/v1/conversations/",
         json={
-            "user_id": user.json()["id"],
+            "user_id": user["id"],
             "title": f"Message Test Conversation {marker}",
         },
     )
@@ -98,6 +98,30 @@ def test_message_validation_returns_422(client):
         },
     )
     assert invalid_content.status_code == 422
+
+
+def test_message_patch_blank_role_returns_422(client):
+    conversation = _create_conversation(client)
+    created = client.post(
+        BASE_URL,
+        json={
+            "conversation_id": conversation["id"],
+            "role": "user",
+            "content": "Original integration message",
+        },
+    )
+    assert created.status_code == 201
+    original = created.json()
+
+    updated = client.patch(
+        f"{BASE_URL}{original['id']}",
+        json={"role": " "},
+    )
+    assert updated.status_code == 422
+
+    fetched = client.get(f"{BASE_URL}{original['id']}")
+    assert fetched.status_code == 200
+    assert fetched.json() == original
 
 
 def test_message_missing_conversation_reference_returns_422(client):

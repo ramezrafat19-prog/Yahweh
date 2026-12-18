@@ -1,5 +1,7 @@
 from uuid import uuid4
 
+from integration.auth_helpers import create_authenticated_admin
+from integration.order_helpers import create_menu_item, order_payload
 
 BASE_URL = "/api/v1/addresses/"
 MISSING_ID = 2_147_483_647
@@ -7,16 +9,14 @@ MISSING_ID = 2_147_483_647
 
 def _create_user(client):
     marker = uuid4().hex
-    response = client.post(
-        "/api/v1/users/",
-        json={
+    return create_authenticated_admin(
+        client,
+        {
             "full_name": f"Address Test User {marker}",
             "email": f"address-{marker}@example.test",
-            "password_hash": f"test-only-hash-{marker}",
+            "password": f"test-only-password-{marker}",
         },
     )
-    assert response.status_code == 201
-    return response.json()
 
 
 def test_address_create_list_get_patch_delete(client):
@@ -122,6 +122,37 @@ def test_missing_address_get_patch_delete_return_404(client):
     assert client.delete(f"{BASE_URL}{MISSING_ID}").status_code == 404
 
 
+def test_address_access_is_scoped_to_authenticated_user(client):
+    owner = _create_user(client)
+    address = client.post(
+        BASE_URL,
+        json={
+            "user_id": owner["id"],
+            "label": "Private",
+            "city": "Test City",
+            "street": "Private Street",
+        },
+    )
+    assert address.status_code == 201
+
+    _create_user(client)
+    address_url = f"{BASE_URL}{address.json()['id']}"
+    assert client.get(BASE_URL).json() == []
+    assert client.get(address_url).status_code == 404
+    assert client.patch(address_url, json={"label": "Changed"}).status_code == 404
+    assert client.delete(address_url).status_code == 404
+    unauthorized_owner = client.post(
+        BASE_URL,
+        json={
+            "user_id": owner["id"],
+            "label": "Impersonated",
+            "city": "Test City",
+            "street": "Private Street",
+        },
+    )
+    assert unauthorized_owner.status_code == 404
+
+
 def test_address_with_order_cannot_be_deleted(client):
     user = _create_user(client)
     address = client.post(
@@ -135,15 +166,13 @@ def test_address_with_order_cannot_be_deleted(client):
     )
     assert address.status_code == 201
 
+    menu_item = create_menu_item(client)
     order = client.post(
         "/api/v1/orders/",
-        json={
-            "user_id": user["id"],
-            "address_id": address.json()["id"],
-            "subtotal": "25.50",
-            "delivery_fee": "0.00",
-            "total": "25.50",
-        },
+        json=order_payload(
+            [{"menu_item_id": menu_item["id"], "quantity": 1}],
+            address.json()["id"],
+        ),
     )
     assert order.status_code == 201
 

@@ -3,5 +3,7 @@ uvicorn[standard]
 sqlalchemy
 alembic
 pydantic
+pwdlib[argon2]
+PyJWT
 psycopg[binary]
 python-dotenv

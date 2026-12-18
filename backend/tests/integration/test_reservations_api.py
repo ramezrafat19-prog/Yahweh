@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+from integration.auth_helpers import create_authenticated_admin
 
 BASE_URL = "/api/v1/reservations/"
 MISSING_ID = 2_147_483_647
@@ -7,16 +8,14 @@ MISSING_ID = 2_147_483_647
 
 def _create_user(client):
     marker = uuid4().hex
-    response = client.post(
-        "/api/v1/users/",
-        json={
+    return create_authenticated_admin(
+        client,
+        {
             "full_name": f"Reservation Test User {marker}",
             "email": f"reservation-{marker}@example.test",
-            "password_hash": f"test-only-hash-{marker}",
+            "password": f"test-only-password-{marker}",
         },
     )
-    assert response.status_code == 201
-    return response.json()
 
 
 def _create_table(client):
@@ -108,6 +107,27 @@ def test_reservation_validation_returns_422(client):
     assert invalid.status_code == 422
 
 
+def test_reservation_patch_invalid_guests_count_returns_422(client):
+    user = _create_user(client)
+    table = _create_table(client)
+    created = client.post(
+        BASE_URL,
+        json=_reservation_payload(user["id"], table["id"]),
+    )
+    assert created.status_code == 201
+    original = created.json()
+
+    updated = client.patch(
+        f"{BASE_URL}{original['id']}",
+        json={"guests_count": 0},
+    )
+    assert updated.status_code == 422
+
+    fetched = client.get(f"{BASE_URL}{original['id']}")
+    assert fetched.status_code == 200
+    assert fetched.json() == original
+
+
 def test_reservation_missing_user_or_table_reference_returns_422(client):
     user = _create_user(client)
     table = _create_table(client)
@@ -152,3 +172,30 @@ def test_missing_reservation_get_patch_delete_return_404(client):
         json={"guests_count": 3},
     ).status_code == 404
     assert client.delete(f"{BASE_URL}{MISSING_ID}").status_code == 404
+
+
+def test_reservation_access_is_scoped_to_authenticated_user(client):
+    user = _create_user(client)
+    table = _create_table(client)
+    reservation = client.post(
+        BASE_URL,
+        json=_reservation_payload(user["id"], table["id"]),
+    )
+    assert reservation.status_code == 201
+
+    other_user = _create_user(client)
+    reservation_url = f"{BASE_URL}{reservation.json()['id']}"
+    assert client.get(BASE_URL).json() == []
+    assert client.get(reservation_url).status_code == 404
+    assert client.patch(reservation_url, json={"notes": "Changed"}).status_code == 404
+    assert client.delete(reservation_url).status_code == 404
+    foreign_reservation = client.post(
+        BASE_URL,
+        json=_reservation_payload(user["id"], table["id"]),
+    )
+    assert foreign_reservation.status_code == 404
+    own_reservation = client.post(
+        BASE_URL,
+        json=_reservation_payload(other_user["id"], table["id"]),
+    )
+    assert own_reservation.status_code == 201

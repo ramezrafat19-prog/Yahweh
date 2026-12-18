@@ -1,6 +1,7 @@
 import os
 from collections.abc import Iterator
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from dotenv import load_dotenv
@@ -15,7 +16,7 @@ TEST_DATABASE = "yahweh_test"
 TEST_HOST = "127.0.0.1"
 TEST_PORT = 5432
 TEST_USER = "postgres"
-EXPECTED_REVISION = "ae41bd4edc23"
+EXPECTED_REVISION = "b7e5d91c4a26"
 
 
 def _is_expected_test_database(url) -> bool:
@@ -91,7 +92,7 @@ def verified_test_engine() -> Iterator[Engine]:
                     if revisions != [EXPECTED_REVISION]:
                         preflight_error = (
                             "Test database Alembic revision did not match "
-                            "ae41bd4edc23; no HTTP requests were made"
+                            "b7e5d91c4a26; no HTTP requests were made"
                         )
             finally:
                 connection.rollback()
@@ -140,9 +141,16 @@ def db_session(verified_test_engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(db_session: Session) -> Iterator[TestClient]:
+def client(
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[TestClient]:
     import app.core.database as app_database
 
+    monkeypatch.setenv(
+        "JWT_SECRET_KEY",
+        "test-only-jwt-secret-for-integration-tests-0001",
+    )
     application_engine = app_database.engine
     if not _is_expected_test_database(application_engine.url):
         pytest.exit(
@@ -175,6 +183,38 @@ def client(db_session: Session) -> Iterator[TestClient]:
         app.dependency_overrides[get_db] = override_get_db
         try:
             with TestClient(app) as test_client:
+                marker = uuid4().hex
+                credentials = {
+                    "full_name": "Integration Fixture User",
+                    "email": f"client-{marker}@example.test",
+                    "password": f"test-only-password-{marker}",
+                }
+                registration = test_client.post(
+                    "/api/v1/users/",
+                    json=credentials,
+                )
+                if registration.status_code != 201:
+                    pytest.fail("Could not register the integration client user")
+                from app.models.user import User
+
+                fixture_user = db_session.get(User, registration.json()["id"])
+                if fixture_user is None:
+                    pytest.fail("Could not load the integration client user")
+                fixture_user.role = "admin"
+                db_session.flush()
+                setattr(test_client, "test_db_session", db_session)
+                token_response = test_client.post(
+                    "/api/v1/auth/token",
+                    json={
+                        "email": credentials["email"],
+                        "password": credentials["password"],
+                    },
+                )
+                if token_response.status_code != 200:
+                    pytest.fail("Could not authenticate the integration client user")
+                test_client.headers["Authorization"] = (
+                    f"Bearer {token_response.json()['access_token']}"
+                )
                 yield test_client
         finally:
             if previous_override is missing:

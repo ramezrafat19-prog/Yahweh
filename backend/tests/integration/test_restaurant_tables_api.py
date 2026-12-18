@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+from integration.auth_helpers import create_authenticated_admin
 
 BASE_URL = "/api/v1/restaurant-tables/"
 MISSING_ID = 2_147_483_647
@@ -11,16 +12,14 @@ def _table_number():
 
 def _create_user(client):
     marker = uuid4().hex
-    response = client.post(
-        "/api/v1/users/",
-        json={
+    return create_authenticated_admin(
+        client,
+        {
             "full_name": f"Table Test User {marker}",
             "email": f"table-{marker}@example.test",
-            "password_hash": f"test-only-hash-{marker}",
+            "password": f"test-only-password-{marker}",
         },
     )
-    assert response.status_code == 201
-    return response.json()
 
 
 def test_restaurant_table_create_list_get_patch_delete(client):
@@ -79,6 +78,29 @@ def test_restaurant_table_validation_returns_422(client):
         json={"table_number": 0, "capacity": 0},
     )
     assert invalid.status_code == 422
+
+
+def test_restaurant_table_patch_invalid_capacity_returns_422(client):
+    created = client.post(
+        BASE_URL,
+        json={
+            "table_number": _table_number(),
+            "capacity": 4,
+            "location": "Patch Validation Patio",
+        },
+    )
+    assert created.status_code == 201
+    original = created.json()
+
+    updated = client.patch(
+        f"{BASE_URL}{original['id']}",
+        json={"capacity": 0},
+    )
+    assert updated.status_code == 422
+
+    fetched = client.get(f"{BASE_URL}{original['id']}")
+    assert fetched.status_code == 200
+    assert fetched.json() == original
 
 
 def test_restaurant_table_duplicate_number_create_and_update_return_409(client):

@@ -50,6 +50,7 @@ def test_menu_item_create_list_get_patch_delete_with_relationships(
     menu_item = created.json()
     assert set(menu_item) == {
         "id",
+        "slug",
         "category_id",
         "name",
         "description",
@@ -59,6 +60,7 @@ def test_menu_item_create_list_get_patch_delete_with_relationships(
         "preparation_time",
         "created_at",
     }
+    assert menu_item["slug"] is None
     assert menu_item["category_id"] == category_id
     assert menu_item["name"] == name
     assert Decimal(str(menu_item["price"])) == Decimal("12.50")
@@ -77,7 +79,16 @@ def test_menu_item_create_list_get_patch_delete_with_relationships(
 
     fetched = client.get(f"{BASE_URL}{menu_item['id']}")
     assert fetched.status_code == 200
-    assert fetched.json()["id"] == menu_item["id"]
+    fetched_item = fetched.json()
+    assert fetched_item["id"] == menu_item["id"]
+    assert fetched_item["category_id"] == category_id
+    assert fetched_item["name"] == name
+    assert fetched_item["description"] == "Test dish"
+    assert Decimal(str(fetched_item["price"])) == Decimal("12.50")
+    assert fetched_item["image_url"] is None
+    assert fetched_item["is_available"] is True
+    assert fetched_item["preparation_time"] is None
+    assert fetched_item["created_at"] == menu_item["created_at"]
 
     updated = client.patch(
         f"{BASE_URL}{menu_item['id']}",
@@ -106,6 +117,31 @@ def test_menu_item_validation_returns_422(client):
         },
     )
     assert invalid.status_code == 422
+
+
+def test_menu_item_patch_invalid_price_returns_422(client):
+    category_id, _, _ = _create_prerequisites(client)
+    created = client.post(
+        BASE_URL,
+        json={
+            "category_id": category_id,
+            "name": f"Invalid PATCH Price Item {uuid4().hex}",
+            "description": "Original description",
+            "price": "12.50",
+        },
+    )
+    assert created.status_code == 201
+    original = created.json()
+
+    updated = client.patch(
+        f"{BASE_URL}{original['id']}",
+        json={"price": "0"},
+    )
+    assert updated.status_code == 422
+
+    fetched = client.get(f"{BASE_URL}{original['id']}")
+    assert fetched.status_code == 200
+    assert fetched.json() == original
 
 
 def test_menu_item_missing_related_records_return_404(client):

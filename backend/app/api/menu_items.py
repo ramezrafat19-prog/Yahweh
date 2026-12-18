@@ -4,6 +4,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.security import get_current_admin_user
 from app.schemas.menu_item import (
     MenuItemCreate,
     MenuItemUpdate,
@@ -27,7 +28,8 @@ router = APIRouter(
 @router.post(
     "/",
     response_model=MenuItemResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_current_admin_user)],
 )
 def create_menu_item_endpoint(
     data: MenuItemCreate,
@@ -63,7 +65,11 @@ def get_menu_item_endpoint(
     return item
 
 
-@router.patch("/{menu_item_id}", response_model=MenuItemResponse)
+@router.patch(
+    "/{menu_item_id}",
+    response_model=MenuItemResponse,
+    dependencies=[Depends(get_current_admin_user)],
+)
 def update_menu_item_endpoint(
     menu_item_id: int,
     data: MenuItemUpdate,
@@ -92,7 +98,8 @@ def update_menu_item_endpoint(
 
 @router.delete(
     "/{menu_item_id}",
-    status_code=status.HTTP_204_NO_CONTENT
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(get_current_admin_user)],
 )
 def delete_menu_item_endpoint(
     menu_item_id: int,

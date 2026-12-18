@@ -10,10 +10,19 @@ from pydantic import (
 
 
 class UserCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     full_name: str = Field(min_length=1, max_length=100)
     email: str = Field(min_length=3, max_length=255)
     phone: str | None = Field(default=None, max_length=20)
-    password_hash: SecretStr = Field(min_length=1, max_length=255)
+    password: SecretStr = Field(max_length=255)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: SecretStr) -> SecretStr:
+        if len(value.get_secret_value()) < 12:
+            raise ValueError("Password must contain at least 12 characters")
+        return value
 
     @field_validator("full_name")
     @classmethod
@@ -95,6 +104,18 @@ class UserResponse(BaseModel):
     email: str
     phone: str | None
     is_active: bool
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UserMeResponse(BaseModel):
+    id: int
+    full_name: str
+    email: str
+    phone: str | None
+    is_active: bool
+    role: str
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

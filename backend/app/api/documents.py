@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.api.errors import raise_database_error
 from app.core.database import get_db
+from app.core.security import get_current_admin_user
 from app.schemas.document import DocumentCreate, DocumentResponse, DocumentUpdate
 from app.services.document_service import (
     create_document,
@@ -17,7 +18,12 @@ from app.services.document_service import (
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
 
-@router.post("/", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/",
+    response_model=DocumentResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_current_admin_user)],
+)
 def create_document_endpoint(document_data: DocumentCreate, db: Session = Depends(get_db)):
     try:
         return create_document(db, document_data)
@@ -44,7 +50,11 @@ def get_document_endpoint(document_id: int, db: Session = Depends(get_db)):
         raise_database_error(db)
 
 
-@router.patch("/{document_id}", response_model=DocumentResponse)
+@router.patch(
+    "/{document_id}",
+    response_model=DocumentResponse,
+    dependencies=[Depends(get_current_admin_user)],
+)
 def update_document_endpoint(
     document_id: int,
     document_data: DocumentUpdate,
@@ -59,7 +69,11 @@ def update_document_endpoint(
         raise_database_error(db)
 
 
-@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{document_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(get_current_admin_user)],
+)
 def delete_document_endpoint(document_id: int, db: Session = Depends(get_db)):
     try:
         if not delete_document(db, document_id):

@@ -3,6 +3,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.security import get_current_admin_user
 from app.schemas.allergen import (
     AllergenCreate,
     AllergenUpdate,
@@ -26,7 +27,8 @@ router = APIRouter(
 @router.post(
     "/",
     response_model=AllergenResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_current_admin_user)],
 )
 def create_allergen_endpoint(
     allergen_data: AllergenCreate,
@@ -103,7 +105,8 @@ def get_allergen_endpoint(
 
 @router.patch(
     "/{allergen_id}",
-    response_model=AllergenResponse
+    response_model=AllergenResponse,
+    dependencies=[Depends(get_current_admin_user)],
 )
 def update_allergen_endpoint(
     allergen_id: int,
@@ -148,7 +151,8 @@ def update_allergen_endpoint(
 
 @router.delete(
     "/{allergen_id}",
-    status_code=status.HTTP_204_NO_CONTENT
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(get_current_admin_user)],
 )
 def delete_allergen_endpoint(
     allergen_id: int,

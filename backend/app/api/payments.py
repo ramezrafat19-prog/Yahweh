@@ -8,6 +8,8 @@ from app.api.errors import (
     raise_service_error,
 )
 from app.core.database import get_db
+from app.core.security import get_current_user
+from app.models.user import User
 from app.schemas.payment import PaymentCreate, PaymentResponse, PaymentUpdate
 from app.services.exceptions import (
     DuplicateRecordError,
@@ -26,9 +28,13 @@ router = APIRouter(prefix="/payments", tags=["Payments"])
 
 
 @router.post("/", response_model=PaymentResponse, status_code=status.HTTP_201_CREATED)
-def create_payment_endpoint(payment_data: PaymentCreate, db: Session = Depends(get_db)):
+def create_payment_endpoint(
+    payment_data: PaymentCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     try:
-        return create_payment(db, payment_data)
+        return create_payment(db, payment_data, current_user.id)
     except (DuplicateRecordError, RelatedRecordNotFoundError) as error:
         raise_service_error(error)
     except IntegrityError:
@@ -38,17 +44,24 @@ def create_payment_endpoint(payment_data: PaymentCreate, db: Session = Depends(g
 
 
 @router.get("/", response_model=list[PaymentResponse])
-def get_payments_endpoint(db: Session = Depends(get_db)):
+def get_payments_endpoint(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     try:
-        return get_payments(db)
+        return get_payments(db, current_user.id)
     except SQLAlchemyError:
         raise_database_error(db)
 
 
 @router.get("/{payment_id}", response_model=PaymentResponse)
-def get_payment_endpoint(payment_id: int, db: Session = Depends(get_db)):
+def get_payment_endpoint(
+    payment_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     try:
-        payment = get_payment(db, payment_id)
+        payment = get_payment(db, payment_id, current_user.id)
         if payment is None:
             raise HTTPException(status_code=404, detail="Payment not found")
         return payment
@@ -60,10 +73,16 @@ def get_payment_endpoint(payment_id: int, db: Session = Depends(get_db)):
 def update_payment_endpoint(
     payment_id: int,
     payment_data: PaymentUpdate,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     try:
-        payment = update_payment(db, payment_id, payment_data)
+        payment = update_payment(
+            db,
+            payment_id,
+            current_user.id,
+            payment_data,
+        )
         if payment is None:
             raise HTTPException(status_code=404, detail="Payment not found")
         return payment
@@ -76,9 +95,13 @@ def update_payment_endpoint(
 
 
 @router.delete("/{payment_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_payment_endpoint(payment_id: int, db: Session = Depends(get_db)):
+def delete_payment_endpoint(
+    payment_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     try:
-        if not delete_payment(db, payment_id):
+        if not delete_payment(db, payment_id, current_user.id):
             raise HTTPException(status_code=404, detail="Payment not found")
     except SQLAlchemyError:
         raise_database_error(db)

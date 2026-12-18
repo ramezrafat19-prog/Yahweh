@@ -3,6 +3,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.security import get_current_admin_user
 from app.schemas.ingredient import (
     IngredientCreate,
     IngredientUpdate,
@@ -26,7 +27,8 @@ router = APIRouter(
 @router.post(
     "/",
     response_model=IngredientResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_current_admin_user)],
 )
 def create_ingredient_endpoint(
     ingredient_data: IngredientCreate,
@@ -80,7 +82,8 @@ def get_ingredient_endpoint(
 
 @router.patch(
     "/{ingredient_id}",
-    response_model=IngredientResponse
+    response_model=IngredientResponse,
+    dependencies=[Depends(get_current_admin_user)],
 )
 def update_ingredient_endpoint(
     ingredient_id: int,
@@ -118,7 +121,8 @@ def update_ingredient_endpoint(
 
 @router.delete(
     "/{ingredient_id}",
-    status_code=status.HTTP_204_NO_CONTENT
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(get_current_admin_user)],
 )
 def delete_ingredient_endpoint(
     ingredient_id: int,

@@ -1,0 +1,14 @@
+:root {
+  --color-cream: #fbf7ef;
+  --color-cream-deep: #f3eadc;
+  --color-espresso: #35251f;
+  --color-brown: #5b4034;
+  --color-terracotta: #c66a45;
+  --color-terracotta-dark: #9f4e31;
+  --color-white: #fffdf8;
+  --color-muted: #75665e;
+  --color-border: #dfd3c4;
+  --shadow-soft: 0 12px 32px rgba(73, 49, 39, 0.08);
+  --header-height: 78px;
+  --container-width: 1180px;
+}

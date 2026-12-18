@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.security import hash_password
 from app.models.address import Address
 from app.models.conversation import Conversation
 from app.models.order import Order
@@ -25,22 +26,31 @@ def create_user(db: Session, user_data: UserCreate):
         full_name=user_data.full_name,
         email=user_data.email,
         phone=user_data.phone,
-        password_hash=user_data.password_hash.get_secret_value(),
+        password_hash=hash_password(user_data.password.get_secret_value()),
     )
     db.add(user)
     return commit_and_refresh(db, user)
 
 
-def get_user(db: Session, user_id: int):
-    return db.get(User, user_id)
+def get_user(db: Session, user_id: int, owner_id: int):
+    return db.scalar(
+        select(User).where(User.id == user_id, User.id == owner_id)
+    )
 
 
-def get_users(db: Session):
-    return db.scalars(select(User).order_by(User.id)).all()
+def get_users(db: Session, owner_id: int):
+    return db.scalars(
+        select(User).where(User.id == owner_id).order_by(User.id)
+    ).all()
 
 
-def update_user(db: Session, user_id: int, user_data: UserUpdate):
-    user = db.get(User, user_id)
+def update_user(
+    db: Session,
+    user_id: int,
+    owner_id: int,
+    user_data: UserUpdate,
+):
+    user = get_user(db, user_id, owner_id)
     if user is None:
         return None
 
@@ -60,8 +70,8 @@ def update_user(db: Session, user_id: int, user_data: UserUpdate):
     return commit_and_refresh(db, user)
 
 
-def delete_user(db: Session, user_id: int):
-    user = db.get(User, user_id)
+def delete_user(db: Session, user_id: int, owner_id: int):
+    user = get_user(db, user_id, owner_id)
     if user is None:
         return False
 
